@@ -390,10 +390,10 @@ For Open WebUI, add that URL as an OpenAI-compatible connection. If Open WebUI a
 ## How a Request Is Handled
 
 1. Load the selected YAML policy at startup.
-2. Inspect the latest user turn with the enabled input classifiers.
+2. Inspect the latest user turn with the enabled input classifiers. Rule classifiers see normalized text: Unicode NFKC (fullwidth letters and non-breaking spaces become plain text), invisible format characters such as zero-width spaces removed, and repeated spaces collapsed. Llama Guard receives the original messages.
 3. Return the policy's canned response immediately when input is blocked.
 4. Forward allowed messages to the configured model server.
-5. Inspect the complete assistant response with the output classifiers.
+5. Inspect the complete assistant response with the output classifiers, using the same normalization.
 6. Return the model response or the canned response.
 
 Audit logs include the request ID, policy, stage, decision, classifiers, finding count, blocked categories, and latency. Prompt text is excluded unless the policy explicitly enables it.

@@ -4,6 +4,7 @@ import time
 from typing import Any
 
 from llm_guard_proxy.classifiers.registry import CLASSIFIERS
+from llm_guard_proxy.guards.normalize import normalize_text
 from llm_guard_proxy.models import GuardFinding, GuardItem, PolicyDecision
 from llm_guard_proxy.policy.engine import decide
 from llm_guard_proxy.policy.schema import Policy
@@ -23,6 +24,8 @@ class GuardResult:
 
 async def run_guard(item: GuardItem, policy: Policy, config: dict[str, Any] | None = None) -> GuardResult:
     config = config or {}
+    # Rule classifiers read the normalized text. Llama Guard reads item.messages, which stay unchanged.
+    item = item.model_copy(update={"text": normalize_text(item.text)})
     stage_config = policy.stages.get(item.stage)
     enabled = stage_config.enabled_classifiers if stage_config else []
     classifiers = [
