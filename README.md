@@ -23,7 +23,7 @@ Use it to experiment with prompt-injection detection, secret detection, content 
 - Proxies `GET /v1/models` and `POST /v1/chat/completions`.
 - Works with OpenAI, Ollama, llama.cpp, LM Studio, vLLM, and other OpenAI-compatible backends.
 - Applies YAML policies independently to user input and model output.
-- Includes deterministic classifiers for secrets, terms, regular expressions, prompt injection, and obfuscated URLs.
+- Includes deterministic classifiers for secrets, terms, regular expressions, prompt injection, and obfuscated URLs. The secrets classifier recognizes private keys, bearer tokens, credential assignments, and OpenAI, Anthropic, AWS, GitHub, Slack, Google, Stripe, and JWT tokens.
 - Optionally runs Llama Guard 3 through Ollama.
 - Supports streaming clients while buffering output for inspection.
 - Removes a previously blocked turn when a chat client resends its full history.
