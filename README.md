@@ -396,7 +396,13 @@ For Open WebUI, add that URL as an OpenAI-compatible connection. If Open WebUI a
 5. Inspect the complete assistant response with the output classifiers, using the same normalization.
 6. Return the model response or the canned response.
 
-Audit logs include the request ID, policy, stage, decision, classifiers, finding count, blocked categories, and latency. Prompt text is excluded unless the policy explicitly enables it.
+Audit logs include the request ID, policy, stage, decision, classifiers, finding count, blocked categories, and latency. Each finding is also listed with its classifier, rule, category, severity, confidence, and resulting action, so you can see which rule fired:
+
+```json
+{"classifier": "secrets", "rule": "aws_access_key_id", "category": "secret_leak", "severity": "high", "confidence": 0.95, "action": "block"}
+```
+
+Matched text is never logged. Prompt text is excluded unless the policy explicitly enables it.
 
 ### Streaming tradeoff
 
