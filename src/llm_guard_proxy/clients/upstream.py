@@ -5,24 +5,35 @@ from fastapi import HTTPException
 
 
 class OpenAICompatibleClient:
-    def __init__(self, base_url: str, api_key: str | None = None, timeout: float = 120.0) -> None:
-        self.base_url = base_url.rstrip("/")
-        self.api_key = api_key
-        self.timeout = timeout
+    """Client for an OpenAI-compatible model server.
 
-    @property
-    def headers(self) -> dict[str, str]:
-        if not self.api_key:
-            return {}
-        return {"Authorization": f"Bearer {self.api_key}"}
+    The app creates one at startup and reuses it for every request, so connections
+    to the upstream are pooled instead of reopened. Call aclose() on shutdown.
+    """
+
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str | None = None,
+        timeout: float = 120.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+        self._client = httpx.AsyncClient(
+            base_url=base_url.rstrip("/"),
+            headers=headers,
+            timeout=timeout,
+            transport=transport,
+        )
+
+    async def aclose(self) -> None:
+        await self._client.aclose()
 
     async def chat_completions(self, body: dict[str, Any]) -> dict[str, Any]:
-        url = f"{self.base_url}/v1/chat/completions"
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                response = await client.post(url, json=body, headers=self.headers)
-                response.raise_for_status()
-                return response.json()
+            response = await self._client.post("/v1/chat/completions", json=body)
+            response.raise_for_status()
+            return response.json()
         except (httpx.HTTPError, ValueError) as exc:
             raise HTTPException(
                 status_code=502,
@@ -30,12 +41,10 @@ class OpenAICompatibleClient:
             ) from exc
 
     async def stream_chat_completions(self, body: dict[str, Any]) -> list[str]:
-        url = f"{self.base_url}/v1/chat/completions"
         try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                async with client.stream("POST", url, json=body, headers=self.headers) as response:
-                    response.raise_for_status()
-                    return [chunk async for chunk in response.aiter_text()]
+            async with self._client.stream("POST", "/v1/chat/completions", json=body) as response:
+                response.raise_for_status()
+                return [chunk async for chunk in response.aiter_text()]
         except httpx.HTTPError as exc:
             raise HTTPException(
                 status_code=502,
@@ -43,15 +52,13 @@ class OpenAICompatibleClient:
             ) from exc
 
     async def models(self) -> dict[str, Any]:
-        url = f"{self.base_url}/v1/models"
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.get(url, headers=self.headers)
-                response.raise_for_status()
-                payload = response.json()
-                if payload.get("data") is None:
-                    payload["data"] = []
-                return payload
+            response = await self._client.get("/v1/models", timeout=10.0)
+            response.raise_for_status()
+            payload = response.json()
+            if payload.get("data") is None:
+                payload["data"] = []
+            return payload
         except (httpx.HTTPError, ValueError) as exc:
             raise HTTPException(
                 status_code=502,

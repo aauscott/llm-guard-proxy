@@ -22,8 +22,7 @@ router = APIRouter()
 
 @router.get("/v1/models")
 async def models(request: Request) -> dict[str, Any]:
-    settings: Settings = request.app.state.settings
-    client = OpenAICompatibleClient(settings.upstream_base_url, settings.upstream_api_key)
+    client: OpenAICompatibleClient = request.app.state.upstream
     return await client.models()
 
 
@@ -60,7 +59,7 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request) -> 
             )
         return blocked_response(request_id, policy, payload.model, input_result.decision)
 
-    client = OpenAICompatibleClient(settings.upstream_base_url, settings.upstream_api_key)
+    client: OpenAICompatibleClient = request.app.state.upstream
     backend_body = _backend_payload(payload, policy)
     if payload.stream:
         stream_chunks = await client.stream_chat_completions(backend_body)

@@ -6,10 +6,11 @@ from llm_guard_proxy.main import create_app
 
 
 @pytest.fixture
-def client(monkeypatch) -> TestClient:
+def client(monkeypatch):
     monkeypatch.setenv("GUARD_POLICY_PATH", "school")
     get_settings.cache_clear()
-    return TestClient(create_app())
+    with TestClient(create_app()) as test_client:  # runs startup, which creates the upstream client
+        yield test_client
 
 
 def test_blocked_input_does_not_call_upstream(client: TestClient, monkeypatch) -> None:
