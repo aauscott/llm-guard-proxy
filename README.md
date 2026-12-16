@@ -235,7 +235,10 @@ ignored. Saving in the editor writes the new format. Review your severity mappin
 findings that previously forced a block (including secrets and Llama Guard) now
 follow that mapping. The permissive template maps High to Warn and Medium to Log.
 
-New term lists are `critical`, `high`, `medium`, and `low`. Each entry under
+New term lists are `critical`, `high`, `medium`, and `low`. Terms match whole
+words and phrases, ignoring case and spacing between words: `class` matches
+"Skip class today" but not "classified". To match word variants, list each
+variant or use a regex rule. Each entry under
 `regex.rules` needs a `name`, `pattern`, and `severity`; a descriptive category
 may be retained internally but is not needed in the editor.
 
